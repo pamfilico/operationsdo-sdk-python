@@ -34,7 +34,7 @@ from operationsdo_sdk.dns import Dns
 from operationsdo_sdk.gitlab import Gitlab
 from operationsdo_sdk.machines import MachineKeys, Machines, Snapshots
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 __all__ = [
     "OperationsdoApiClient",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 — 2026-11-27
+
+### Added
+- `gitlab.variables.list / pipelines.list / merge_requests.list(full=True)` return the whole response
+  (with the binding / counts), not only the rows. Default unchanged.
+- `gitlab.connectors.create_project(connector, namespace, path, visibility=…)` — find-or-create.
+- `gitlab.health.check()` — is the client's GitLab wiring complete.
+
 ## 0.5.2 — 2026-11-27
 
 ### Added

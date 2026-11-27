@@ -13,6 +13,21 @@ Target: **the SDK is the only code that speaks HTTP to operations.do.** The CLI 
 an API call — SSH to droplets, local `docker compose` stacks, rc files, direct DigitalOcean calls
 until the DO proxy exists — and imports the SDK for everything else.
 
+## The rule (2026-11-27)
+
+**Everything the CLI calls outside the machine goes through the SDK** — operations.do, and through
+operations.do every provider. The CLI holds no DigitalOcean or GitLab token; it holds an
+operations.do key and calls `OperationsdoApiClient`. What stays in the CLI: SSH to droplets, local
+`docker compose`, rc files, and plain HTTP checks of an app's own public URLs.
+
+Measured at the start:
+
+| Direct today | CLI modules | Through operations.do? |
+|---|---|---|
+| operations.do (~150 call sites) | 12 | yes — convert to named SDK methods |
+| GitLab with a GitLab token (legacy fallback) | 17 | yes — the GitLab proxy exists; remove the fallbacks |
+| DigitalOcean with `DO_API_TOKEN` (databases 22 paths, domains 6, apps 6, droplets 5, Spaces 2) | 11 | **not yet** — 81 `/do/*` routes are session-only; DB firewall, pools, users and backups have no route. Needs client-scoped API-key grants on `/do/*` (like DNS) + the missing routes, then `operationsdo.do.*` |
+
 ## Naming
 
 - Entry point: **`OperationsdoApiClient`**; the conventional variable is `operationsdo`.

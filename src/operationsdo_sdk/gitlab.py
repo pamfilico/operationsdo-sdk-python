@@ -85,6 +85,18 @@ class GitlabConnectors:
         """`{"ok": bool, "error": str|None, "connector": {...}}` — a refused token is reported, not raised."""
         return self._t.post(f"/gitlab/connectors/{_seg(connector)}/verify")
 
+    def create_project(self, connector: str, namespace: str, path: str, *,
+                       visibility: str = "private", name: str | None = None,
+                       description: str | None = None) -> dict:
+        """Find-or-create `namespace/path` with the connector's token. An existing project is
+        returned untouched, so it is safe to re-run."""
+        body = {"namespace": namespace, "path": path, "visibility": visibility}
+        if name:
+            body["name"] = name
+        if description:
+            body["description"] = description
+        return self._t.post(f"/gitlab/connectors/{_seg(connector)}/projects", body)
+
     def projects(self, connector: str, search: str | None = None) -> list[dict]:
         return self._t.get(f"/gitlab/connectors/{_seg(connector)}/projects",
                            params={"search": search} if search else None) or []
@@ -116,11 +128,13 @@ class GitlabBindings(_ClientScoped):
 class GitlabVariables(_ClientScoped):
     """`ops.gitlab.variables` — CI/CD variables. `scope` is GitLab's environment_scope (default `*`)."""
 
-    def list(self, *, client: str | None = None, reveal: bool = False) -> list[dict]:
-        """Keys and flags; `reveal=True` adds values and needs write access."""
+    def list(self, *, client: str | None = None, reveal: bool = False, full: bool = False):
+        """Keys and flags; `reveal=True` adds values and needs write access.
+
+        `full=True` returns the whole response (`variables` plus the `binding` they came from)."""
         data = self._t.get(f"{self._base(client)}/variables",
                            params={"reveal": "1"} if reveal else None) or {}
-        return data.get("variables", [])
+        return data if full else data.get("variables", [])
 
     def get(self, key: str, *, client: str | None = None, scope: str = "*") -> dict:
         return self._t.get(f"{self._base(client)}/variables/{_seg(key)}",
@@ -155,14 +169,15 @@ class GitlabPipelines(_ClientScoped):
     """`ops.gitlab.pipelines` — watch, start, retry and cancel pipelines; read job logs."""
 
     def list(self, *, client: str | None = None, ref: str | None = None,
-             status: str | None = None, per_page: int = 20) -> list[dict]:
+             status: str | None = None, per_page: int = 20, full: bool = False):
+        """`full=True` returns the whole response, not only `pipelines`."""
         params = {"per_page": per_page}
         if ref:
             params["ref"] = ref
         if status:
             params["status"] = status
         data = self._t.get(f"{self._base(client)}/pipelines", params=params) or {}
-        return data.get("pipelines", [])
+        return data if full else data.get("pipelines", [])
 
     def latest(self, *, client: str | None = None, ref: str | None = None) -> dict | None:
         rows = self.list(client=client, ref=ref, per_page=1)
@@ -226,10 +241,11 @@ class GitlabMergeRequests(_ClientScoped):
     """`ops.gitlab.merge_requests` — open, update, close, reopen and merge."""
 
     def list(self, *, client: str | None = None, state: str = "opened",
-             per_page: int = 20) -> list[dict]:
+             per_page: int = 20, full: bool = False):
+        """`full=True` returns the whole response, not only `merge_requests`."""
         data = self._t.get(f"{self._base(client)}/merge-requests",
                            params={"state": state, "per_page": per_page}) or {}
-        return data.get("merge_requests", [])
+        return data if full else data.get("merge_requests", [])
 
     def get(self, iid: int, *, client: str | None = None) -> dict:
         return self._t.get(f"{self._base(client)}/merge-requests/{int(iid)}")
@@ -308,6 +324,13 @@ class GitlabDeployTokens(_ClientScoped):
         return self._t.delete(f"{self._base(client)}/deploy-tokens/{int(token_id)}")
 
 
+class GitlabHealth(_ClientScoped):
+    """`ops.gitlab.health` — is the client's GitLab wiring complete (binding, runners, allowlist…)."""
+
+    def check(self, *, client: str | None = None) -> dict:
+        return self._t.get(f"{self._base(client)}/health")
+
+
 class Gitlab:
     """`ops.gitlab` — the namespace object."""
 
@@ -319,3 +342,4 @@ class Gitlab:
         self.merge_requests = GitlabMergeRequests(transport, default_client)
         self.branches = GitlabBranches(transport, default_client)
         self.deploy_tokens = GitlabDeployTokens(transport, default_client)
+        self.health = GitlabHealth(transport, default_client)
