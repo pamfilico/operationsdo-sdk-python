@@ -333,3 +333,20 @@ def test_create_from_a_snapshot_is_just_an_image():
     ops, session = client_with([_ok({"id": 606034984, "status": "new"})])
     ops.machines.create("recover-run-a", image="248310547", key_ids=[59825100])
     assert session.calls[0]["json"]["image"] == "248310547"
+
+
+def test_api_keys_go_in_x_api_key_and_session_tokens_in_saas_token():
+    from operationsdo_sdk.http import Transport
+    assert Transport("https://x", "ops_abc")._session.headers["X-API-Key"] == "ops_abc"
+    t = Transport("https://x", "eyJ.session.token")
+    assert t._session.headers["SAAS-TOKEN"] == "eyJ.session.token" and "X-API-Key" not in t._session.headers
+    assert Transport("https://x", "k", auth_header="X-Custom")._session.headers["X-Custom"] == "k"
+
+
+def test_on_response_hook_sees_every_response():
+    from operationsdo_sdk.http import Transport
+    seen = []
+    t = Transport("https://x", "ops_k", retries=1, session=FakeSession([FakeResponse(200, {"error": False, "data": 1})]),
+                  on_response=lambda m, p, s, ms: seen.append((m, p, s)))
+    assert t.get("/platform/health") == 1
+    assert seen == [("GET", "/platform/health", 200)]

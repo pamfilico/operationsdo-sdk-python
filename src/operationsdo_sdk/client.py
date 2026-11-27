@@ -53,8 +53,14 @@ class OperationsdoApiClient:
     """
 
     def __init__(self, base_url: str, api_key: str, *, client_id: str | None = None,
-                 timeout: int = 60, retries: int = 3):
-        self._transport = Transport(base_url, api_key, timeout=timeout, retries=retries)
+                 timeout: int = 60, retries: int = 3, auth_header: str | None = None,
+                 extra_headers: dict | None = None, on_response=None):
+        """``retries``: attempts for 429/502/503/504 and connection errors — every method, so
+        pass ``retries=1`` where a repeated POST would be harmful. ``auth_header``,
+        ``extra_headers``, ``on_response``: see ``Transport``."""
+        self._transport = Transport(base_url, api_key, timeout=timeout, retries=retries,
+                                    auth_header=auth_header, extra_headers=extra_headers,
+                                    on_response=on_response)
         #: Which ops client this key belongs to. Carried for logging and for callers that record it
         #: alongside their own rows; the API key is what actually scopes access.
         self.client_id = client_id

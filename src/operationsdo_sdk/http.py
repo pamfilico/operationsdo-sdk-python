@@ -39,7 +39,16 @@ class Transport:
         timeout: int = DEFAULT_TIMEOUT,
         retries: int = DEFAULT_RETRIES,
         session: requests.Session | None = None,
+        auth_header: str | None = None,
+        extra_headers: dict | None = None,
+        on_response=None,
     ):
+        """``auth_header``: where the credential goes. Default: ``X-API-Key`` for an operations.do
+        API key (``ops_…``), ``SAAS-TOKEN`` for anything else (a dashboard session token).
+
+        ``on_response(method, path, status, elapsed_ms)``: called after every HTTP response, for
+        callers that log or time requests. Exceptions it raises are not swallowed.
+        """
         if not base_url:
             raise OperationsError("base_url is required (e.g. https://api.operations.do)")
         if not api_key:
@@ -48,11 +57,15 @@ class Transport:
         self.timeout = timeout
         self.retries = max(1, retries)
         self._session = session or requests.Session()
+        header = auth_header or ("X-API-Key" if api_key.startswith("ops_") else "SAAS-TOKEN")
         self._session.headers.update({
-            "X-API-Key": api_key,
+            header: api_key,
             "Content-Type": "application/json",
-            "User-Agent": "operationsdo-sdk",
+            "User-Agent": "operationsdo-sdk-python",
         })
+        if extra_headers:
+            self._session.headers.update(extra_headers)
+        self._on_response = on_response
 
     def _url(self, path: str) -> str:
         return f"{self.base_url}/api/v1{path}"
@@ -66,6 +79,7 @@ class Transport:
         """
         last_error: Exception | None = None
         for attempt in range(1, self.retries + 1):
+            started = time.perf_counter()
             try:
                 response = self._session.request(
                     method, self._url(path), json=json_body, params=params,
@@ -80,6 +94,9 @@ class Transport:
                     continue
                 raise last_error from exc
 
+            if self._on_response is not None:
+                self._on_response(method, path, response.status_code,
+                                  round((time.perf_counter() - started) * 1000, 1))
             if response.status_code in _RETRY_STATUS and attempt < self.retries:
                 time.sleep(min(2 ** attempt, 8))
                 continue

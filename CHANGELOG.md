@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 — 2026-11-27
+
+### Added
+- Session tokens: a credential that is not an `ops_…` API key is sent as `SAAS-TOKEN` (the dashboard
+  session header); `auth_header=` overrides either.
+- `extra_headers=` and `on_response(method, path, status, elapsed_ms)` on the client and transport,
+  for callers that tag or time their requests (the operationsdo CLI does both).
+
 ## 0.5.1 — 2026-11-27
 
 ### Changed
