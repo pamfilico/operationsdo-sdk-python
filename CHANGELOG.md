@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — 2026-11-27
+
+### Changed
+- Releases are published from CI: a `v*` tag is tested and its snapshot pushed to the public
+  repository automatically.
+
 ## 0.5.0 — 2026-11-27
 
 ### Changed
