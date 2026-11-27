@@ -264,9 +264,10 @@ class Snapshots:
     def __init__(self, transport):
         self._t = transport
 
-    def list(self) -> list[dict]:
+    def list(self, *, name_contains: str | None = None) -> list[dict]:
         """Every snapshot on the account, newest first is NOT guaranteed — sort if you care."""
-        return self._t.get("/sdk/machine-snapshots") or []
+        return self._t.get("/sdk/machine-snapshots",
+                           params={"name_contains": name_contains} if name_contains else None) or []
 
     def get(self, snapshot_id: str) -> dict:
         return self._t.get(f"/sdk/machine-snapshots/{snapshot_id}")

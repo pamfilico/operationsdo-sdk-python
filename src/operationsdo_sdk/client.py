@@ -11,7 +11,9 @@ from __future__ import annotations
 import os
 import re
 
+from operationsdo_sdk.account import Droplets, Env, Status
 from operationsdo_sdk.dns import Dns
+from operationsdo_sdk.do import Spaces
 from operationsdo_sdk.errors import OperationsError
 from operationsdo_sdk.gitlab import Gitlab
 from operationsdo_sdk.http import Transport
@@ -76,8 +78,14 @@ class OperationsdoApiClient:
         self.dns = Dns(self._transport, client_id)
         #: The backend's `sdk` domain, by family. The top-level `machines`, `keys`, `snapshots`
         #: and `dns` above are the same objects, kept for existing callers.
+        self.droplets = Droplets(self._transport)
+        self.status = Status(self._transport)
+        self.env = Env(self._transport)
         self.sdk = Group(machines=self.machines, machine_keys=self.keys,
-                         snapshots=self.snapshots, dns=self.dns)
+                         snapshots=self.snapshots, dns=self.dns,
+                         droplets=self.droplets, status=self.status, env=self.env)
+        #: The backend's `do` domain: DigitalOcean through operations.do.
+        self.do = Group(spaces=Spaces(self._transport, client_id))
 
     # -- constructors ---------------------------------------------------------------------------
 

@@ -324,6 +324,134 @@ class GitlabDeployTokens(_ClientScoped):
         return self._t.delete(f"{self._base(client)}/deploy-tokens/{int(token_id)}")
 
 
+class GitlabRunners(_ClientScoped):
+    """`gitlab.runners` — the runners a client's project can use, and how its jobs are routed."""
+
+    def state(self, *, client: str | None = None) -> dict:
+        """The runners, the binding, the routing mode."""
+        return self._t.get(f"{self._base(client)}/runners") or {}
+
+    def create(self, body: dict, *, client: str | None = None) -> dict:
+        """Register a runner (`runner_type`, `description`, `tag_list`, `run_untagged`, `locked`…)."""
+        return self._t.post(f"{self._base(client)}/runners", body)
+
+    def set_routing(self, mode: str, *, client: str | None = None) -> dict:
+        """`local` (own runners only) or `cloud` (GitLab's shared runners)."""
+        return self._t.put(f"{self._base(client)}/runners/routing", {"mode": mode})
+
+    def pause(self, runner_id: int, *, client: str | None = None) -> dict:
+        return self._t.post(f"{self._base(client)}/runners/{int(runner_id)}/pause")
+
+    def resume(self, runner_id: int, *, client: str | None = None) -> dict:
+        return self._t.post(f"{self._base(client)}/runners/{int(runner_id)}/resume")
+
+    def delete(self, runner_id: int, *, client: str | None = None) -> dict:
+        return self._t.delete(f"{self._base(client)}/runners/{int(runner_id)}")
+
+    def catalogue(self) -> dict:
+        """Sizes and regions a runner machine can be spawned with (account-wide)."""
+        return self._t.get("/gitlab/runners/catalogue") or {}
+
+
+class GitlabRunnerMachines(_ClientScoped):
+    """`gitlab.runner_machines` — droplets operations.do runs a GitLab runner on."""
+
+    def create(self, body: dict, *, client: str | None = None) -> dict:
+        """Spawn one (`name`, `scope`, `size`, `region`, `group`, …)."""
+        return self._t.post(f"{self._base(client)}/runner-machines", body)
+
+    def get(self, machine_id: str, *, client: str | None = None) -> dict:
+        return self._t.get(f"{self._base(client)}/runner-machines/{_seg(machine_id)}") or {}
+
+    def update_settings(self, machine_id: str, changes: dict, *, client: str | None = None) -> dict:
+        return self._t.put(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/settings", changes)
+
+    def configure(self, machine_id: str, *, client: str | None = None) -> dict:
+        """Rewrite the machine's config.toml from its stored settings, now."""
+        return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/configure")
+
+    def resize(self, machine_id: str, size: str, *, client: str | None = None) -> dict:
+        return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/resize",
+                            {"size": size})
+
+    def delete(self, machine_id: str, *, client: str | None = None, droplet: bool = False) -> dict:
+        """Unregister and forget it; `droplet=True` destroys the droplet too."""
+        return self._t.delete(f"{self._base(client)}/runner-machines/{_seg(machine_id)}",
+                              params={"droplet": 1} if droplet else None)
+
+    def live(self) -> dict:
+        """What every runner machine is doing now (account-wide)."""
+        return self._t.get("/gitlab/runner-machines/live") or {}
+
+    def logs(self, since: str) -> dict:
+        """Jobs the runners took, from their own logs, since `since` (account-wide)."""
+        return self._t.get("/gitlab/runner-machines/logs", params={"since": since}) or {}
+
+
+class GitlabRunnerJobs:
+    """`gitlab.runner_jobs` — the CI jobs operations.do recorded (account-wide)."""
+
+    def __init__(self, transport):
+        self._t = transport
+
+    def list(self, **params) -> dict:
+        """`project`, `name`, `status`, `machine`, `pipeline`, `limit`, `cursor`. Answer has `jobs`
+        and `next_cursor`."""
+        return self._t.get("/gitlab/runner-jobs", params=params or None) or {}
+
+    def stats(self, **params) -> dict:
+        """Per job name: runs, failures, median and p90 duration (`project`, `days`)."""
+        return self._t.get("/gitlab/runner-jobs/stats", params=params or None) or {}
+
+    def get(self, job_id: int, **params) -> dict:
+        """One job and its log lines (`source`: runner | gitlab, `tail`)."""
+        return self._t.get(f"/gitlab/runner-jobs/{int(job_id)}", params=params or None) or {}
+
+    def pipeline(self, pipeline_id: int) -> dict:
+        return self._t.get(f"/gitlab/runner-jobs/pipelines/{int(pipeline_id)}") or {}
+
+
+class GitlabPipelineHistory:
+    """`gitlab.pipeline_history` — recorded pipelines across every project (account-wide)."""
+
+    def __init__(self, transport):
+        self._t = transport
+
+    def list(self, **params) -> dict:
+        """`project`, `ref`, `status`, `days`, `limit`."""
+        return self._t.get("/gitlab/pipeline-history", params=params or None) or {}
+
+    def get(self, pipeline_id: int) -> dict:
+        return self._t.get(f"/gitlab/pipeline-history/{int(pipeline_id)}") or {}
+
+    def projects(self, days: int | None = None) -> list[dict]:
+        data = self._t.get("/gitlab/pipeline-history/projects",
+                           params={"days": days} if days else None) or {}
+        return data.get("projects") or []
+
+    def graph(self, **params) -> dict:
+        """The repo's CI graph with a pipeline laid on it (`project`, `pipeline`, `refresh`)."""
+        return self._t.get("/gitlab/pipeline-history/graph", params=params or None) or {}
+
+    def backfill(self, client: str, *, limit: int = 50) -> dict:
+        """Pull a client's recent pipelines from GitLab into the history (max 50)."""
+        return self._t.post(f"/gitlab/clients/{_seg(client)}/pipeline-history/backfill",
+                            {"limit": min(int(limit), 50)})
+
+
+class GitlabWebhook(_ClientScoped):
+    """`gitlab.webhook` — the pipeline webhook operations.do installs on a client's project."""
+
+    def status(self, *, client: str | None = None, check: bool = False) -> dict:
+        return self._t.get(f"{self._base(client)}/webhook", params={"check": 1} if check else None)
+
+    def install(self, *, client: str | None = None) -> dict:
+        return self._t.post(f"{self._base(client)}/webhook")
+
+    def remove(self, *, client: str | None = None) -> dict:
+        return self._t.delete(f"{self._base(client)}/webhook")
+
+
 class GitlabHealth(_ClientScoped):
     """`ops.gitlab.health` — is the client's GitLab wiring complete (binding, runners, allowlist…)."""
 
@@ -343,3 +471,8 @@ class Gitlab:
         self.branches = GitlabBranches(transport, default_client)
         self.deploy_tokens = GitlabDeployTokens(transport, default_client)
         self.health = GitlabHealth(transport, default_client)
+        self.runners = GitlabRunners(transport, default_client)
+        self.runner_machines = GitlabRunnerMachines(transport, default_client)
+        self.runner_jobs = GitlabRunnerJobs(transport)
+        self.pipeline_history = GitlabPipelineHistory(transport)
+        self.webhook = GitlabWebhook(transport, default_client)

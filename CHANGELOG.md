@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.6 — 2026-11-28
+
+### Fixed
+- First release of 0.5.3–0.5.5 on GitHub: the publish check mistook the `GitlabRunner*` class names
+  for an internal hostname. No code changes since 0.5.5.
+
+## 0.5.5 — 2026-11-27
+
+### Added
+- `operationsdo.droplets` (list, get, action), `operationsdo.status` (health, deploy_status),
+  `operationsdo.env.compare` — also under `operationsdo.sdk.*`.
+- `operationsdo.do.spaces` (buckets, create_bucket, delete_key) — one client's Spaces through
+  operations.do; the first family of the `do` domain.
+- `snapshots.list(name_contains=…)` — filtered server-side.
+
+## 0.5.4 — 2026-11-27
+
+### Added
+- `gitlab.runners` (state, create, set_routing, pause, resume, delete, catalogue),
+  `gitlab.runner_machines` (create, get, update_settings, configure, resize, delete, live, logs),
+  `gitlab.runner_jobs` (list, stats, get, pipeline), `gitlab.pipeline_history` (list, get, projects,
+  graph, backfill), `gitlab.webhook` (status, install, remove).
+
 ## 0.5.3 — 2026-11-27
 
 ### Added
