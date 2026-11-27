@@ -1,0 +1,72 @@
+# Changelog
+
+## 0.5.0 — 2026-11-27
+
+### Changed
+- **Import name is `operationsdo_sdk`** (matches the `operationsdo-sdk` package). `operations_sdk`
+  still imports, submodules included, and resolves to the same objects — until 1.0.
+- **Entry point is `OperationsdoApiClient`**; `OperationsClient` is an alias.
+- Repo renamed to `operationsdo/operationsdo-sdk-python` (old paths redirect); the package name
+  matches it: `operationsdo-sdk-python` (import stays `operationsdo_sdk`).
+
+### Added
+- `OperationsdoApiClient.cloud(key)` / `.local(key)`; `request(method, path)` for any route;
+  `operationsdo.sdk.{machines,machine_keys,snapshots,dns}` grouped like the backend's `sdk` domain.
+
+## 0.4.0 — 2026-11-27
+
+### Added
+- `ops.dns` — one client's DNS through operations.do, with **no DigitalOcean token in the caller**.
+  The key carries `client:<slug>:dns:<zone-or-name>:read|write` and sees only those names.
+  `zones` / `records` / `find` / `create` / `update` / `delete` / `upsert`.
+  Needs operations.do with the `/sdk/dns/clients/<client>/…` routes.
+
+## 0.3.0 — 2026-10-14
+
+### Added
+- `ops.gitlab` — GitLab through operations.do, with **no GitLab token in the caller**. operations.do
+  holds the token as a *connector* and binds each client to a connector + project; this namespace
+  drives that project with the client's own operations.do key.
+  - `connectors` — list/get/create/update/delete/verify/projects (needs `gitlab:*` scopes)
+  - `bindings` — list/get(live=)/bind/unbind; a sub-application inherits its parent's binding
+  - `variables` — list(reveal=)/get/create/update/set (upsert)/bulk_set/delete, per environment scope
+  - `pipelines` — list/latest/get/jobs/trigger/retry/cancel/trace/retry_job/play_job/wait
+  - `merge_requests` — list/get/create/update/close/reopen/merge
+  - `branches` — list/create/delete
+  - `deploy_tokens` — mint/list/revoke: narrow, expiring machine credentials (one project, only the
+    scopes asked for, no API access), rotated per purpose — what a box clones or pulls with
+- Client-addressed calls default to the `OperationsClient`'s `client_id` (`OPERATIONS_CLIENT_ID`).
+- `pipelines.wait()` raises `OperationsTimeout` when it stops watching — "not finished", not "failed".
+
+## 0.2.0 — 2026-10-04
+
+### Added
+- `ops.snapshots` — `list`, `get`, `delete`, `exists`, `find_by_name`, `find_for_machine`.
+  A snapshot is the only route to the data on a machine whose ssh key is gone, so this is a
+  recovery path, not a backup nicety.
+- `ops.machines.snapshot(machine_id, name)` — images a disk and **returns the snapshot's id**.
+  The provider's snapshot action returns only an action id; the image appears minutes later and is
+  identifiable solely by the name you passed. Code that assumes the action carries the id records
+  `None` and loses the handle on a disk it just paid to copy. This waits for the action and then
+  resolves the id by name.
+
+### Notes
+- Recovery needs no new endpoint: a snapshot id **is** a bootable image, so
+  `ops.machines.create(name, image="<snapshot id>", key_ids=[...])` is the whole restore.
+- Snapshots bill for their size until deleted. The lifecycle is snapshot -> clone -> drain ->
+  verify -> destroy clone -> **delete snapshot**.
+
+## v0.1.0
+
+First release. Extracted so applications can provision machines without holding a cloud credential.
+
+- `OperationsClient` + `.from_env()`, reading the same names as the ops CLI's `.operationsdorc`
+- `machines`: list/get/exists/sizes/create/destroy/destroy_verified/act/action_status, plus
+  `wait_until_active` and `wait_for_action` because every provider action is asynchronous
+- `keys`: list/create/delete/find_by_name
+- typed errors, so a 401 can stop a process and a 502 can be retried
+- retries on 429/502/503/504 and connection failures; never on other 4xx
+- `safe_name()` — an underscore in a machine name is a 422 and it does not look like one
+
+Requires operations.do with the `/sdk/machines*` and `/sdk/machine-keys*` endpoints.
+
