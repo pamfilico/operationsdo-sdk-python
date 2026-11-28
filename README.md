@@ -1,4 +1,17 @@
-# operationsdo-sdk-python
+<p align="center">
+  <a href="https://operations.do"><img src="docs/assets/logo.svg" width="112" alt="operations.do"></a>
+</p>
+
+<h1 align="center">operationsdo-sdk-python</h1>
+
+<p align="center"><a href="https://operations.do">operations.do</a> · <strong>Machines, DNS and GitLab CI from Python — with no cloud or GitLab token in your app.</strong></p>
+
+<p align="center">
+  <img alt="version: 0.6.1" src="https://img.shields.io/badge/version-0.6.1-00D26A?labelColor=0E1217">
+  <img alt="python: 3.10+" src="https://img.shields.io/badge/python-3.10%2B-00D26A?labelColor=0E1217">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-00D26A?labelColor=0E1217">
+  <img alt="operations.do: SDK" src="https://img.shields.io/badge/operations.do-SDK-00D26A?labelColor=0E1217">
+</p>
 
 The Python SDK for [operations.do](https://operations.do): create and destroy machines, manage DNS,
 and drive GitLab CI **without your application ever holding a cloud or GitLab token**. Your app holds
@@ -39,14 +52,14 @@ caller stay exactly as they are — which is the other half of the point.
 ## Install
 
 ```bash
-pip install "operationsdo-sdk-python @ git+https://github.com/pamfilico/operationsdo-sdk-python.git@v0.6.0"
+pip install "operationsdo-sdk-python @ git+https://github.com/pamfilico/operationsdo-sdk-python.git@v0.6.1"
 ```
 
 Poetry:
 
 ```toml
 [tool.poetry.dependencies]
-operationsdo-sdk-python = { git = "https://github.com/pamfilico/operationsdo-sdk-python.git", tag = "v0.6.0" }
+operationsdo-sdk-python = { git = "https://github.com/pamfilico/operationsdo-sdk-python.git", tag = "v0.6.1" }
 ```
 
 Import it as `operationsdo_sdk`.

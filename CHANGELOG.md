@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 — 2026-11-28
+
+### Changed
+- README: the operations.do logo, name and badges. No code changes.
+
 ## 0.6.0 — 2026-11-28
 
 ### Added
