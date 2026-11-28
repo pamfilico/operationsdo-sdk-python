@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 — 2026-11-28
+
+### Changed
+- README: examples name the client `operationsdo`. No code changes.
+
 ## 0.6.1 — 2026-11-28
 
 ### Changed

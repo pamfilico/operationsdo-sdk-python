@@ -7,7 +7,7 @@
 <p align="center"><a href="https://operations.do">operations.do</a> · <strong>Machines, DNS and GitLab CI from Python — with no cloud or GitLab token in your app.</strong></p>
 
 <p align="center">
-  <img alt="version: 0.6.1" src="https://img.shields.io/badge/version-0.6.1-00D26A?labelColor=0E1217">
+  <img alt="version: 0.6.2" src="https://img.shields.io/badge/version-0.6.2-00D26A?labelColor=0E1217">
   <img alt="python: 3.10+" src="https://img.shields.io/badge/python-3.10%2B-00D26A?labelColor=0E1217">
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-00D26A?labelColor=0E1217">
   <img alt="operations.do: SDK" src="https://img.shields.io/badge/operations.do-SDK-00D26A?labelColor=0E1217">
@@ -52,21 +52,21 @@ caller stay exactly as they are — which is the other half of the point.
 ## Install
 
 ```bash
-pip install "operationsdo-sdk-python @ git+https://github.com/pamfilico/operationsdo-sdk-python.git@v0.6.1"
+pip install "operationsdo-sdk-python @ git+https://github.com/pamfilico/operationsdo-sdk-python.git@v0.6.2"
 ```
 
 Poetry:
 
 ```toml
 [tool.poetry.dependencies]
-operationsdo-sdk-python = { git = "https://github.com/pamfilico/operationsdo-sdk-python.git", tag = "v0.6.1" }
+operationsdo-sdk-python = { git = "https://github.com/pamfilico/operationsdo-sdk-python.git", tag = "v0.6.2" }
 ```
 
 Import it as `operationsdo_sdk`.
 
 ## Configuration
 
-Reads the same names the ops CLI reads from `.operationsdorc`, so a host that already runs the CLI
+Reads the same names the operationsdo CLI reads from `.operationsdorc`, so a host that already runs the CLI
 needs no second set of variables:
 
 | variable | what |
@@ -80,7 +80,7 @@ half-configured client that 401s deep inside a provisioning sequence.
 
 ## Surface
 
-### `ops.dns`
+### `operationsdo.dns`
 
 One client's DNS, with no DigitalOcean token in the app. The key is minted with a grant naming the
 zone (or name) it may touch, and sees nothing else: not the rest of the account, not a suite
@@ -92,12 +92,12 @@ sibling's domains.
 | `client:<slug>:dns:<zone-or-name>:write` | the same, plus create / update / delete |
 
 ```python
-ops = OperationsdoApiClient(os.environ["OPERATIONS_API_URL"], os.environ["OPERATIONS_DNS_API_KEY"],
+operationsdo = OperationsdoApiClient(os.environ["OPERATIONS_API_URL"], os.environ["OPERATIONS_DNS_API_KEY"],
                        client_id="example-app")
-ops.dns.zones()                              # [{"zone": "example.com", "names": ["example.com"], "access": "write"}]
-ops.dns.records(type="TXT")                  # each with id, fqdn, data, ttl, writable
-ops.dns.upsert("TXT", "_verify", "abc123")   # create, update, or leave alone
-ops.dns.delete(record_id)
+operationsdo.dns.zones()                              # [{"zone": "example.com", "names": ["example.com"], "access": "write"}]
+operationsdo.dns.records(type="TXT")                  # each with id, fqdn, data, ttl, writable
+operationsdo.dns.upsert("TXT", "_verify", "abc123")   # create, update, or leave alone
+operationsdo.dns.delete(record_id)
 ```
 
 | method | notes |
@@ -112,7 +112,7 @@ ops.dns.delete(record_id)
 SOA records and the zone's own NS records are never writable, and a name in another zone
 (`x.example.org` sent to `example.com`) is refused rather than created as `x.example.org.example.com`.
 
-### `ops.machines`
+### `operationsdo.machines`
 
 | method | notes |
 |---|---|
@@ -127,7 +127,7 @@ SOA records and the zone's own NS records are never writable, and a name in anot
 | `wait_until_active(id)` | waits for status **and** an IP |
 | `wait_for_action(id, action_id)` | raises on `errored` |
 
-### `ops.keys`
+### `operationsdo.keys`
 
 `list()`, `create(name, public_key)`, `delete(id)`, `find_by_name(name)`.
 
@@ -135,25 +135,25 @@ A fleet that mints a keypair per machine — so a lost box's key is worthless �
 account collects one dead key per machine forever.
 
 
-### `ops.gitlab` — CI without a GitLab token
+### `operationsdo.gitlab` — CI without a GitLab token
 
 operations.do holds the GitLab token (a *connector*) and binds each client to a connector + project.
 With only the client's operations.do key:
 
 ```python
-ops = OperationsdoApiClient.from_env()               # OPERATIONS_CLIENT_ID names the client
+operationsdo = OperationsdoApiClient.from_env()               # OPERATIONS_CLIENT_ID names the client
 
-ops.gitlab.variables.set("DEPLOY_TAG", "v1.2.3", masked=True)        # create or update
-ops.gitlab.variables.bulk_set({"A": "1", "B": "2"})
-run = ops.gitlab.pipelines.trigger(variables={"DEPLOY": "1"})        # default branch
-run = ops.gitlab.pipelines.wait(run["id"])
+operationsdo.gitlab.variables.set("DEPLOY_TAG", "v1.2.3", masked=True)        # create or update
+operationsdo.gitlab.variables.bulk_set({"A": "1", "B": "2"})
+run = operationsdo.gitlab.pipelines.trigger(variables={"DEPLOY": "1"})        # default branch
+run = operationsdo.gitlab.pipelines.wait(run["id"])
 if run["status"] != "success":
     failed = [j for j in run["jobs"] if j["status"] == "failed"][0]
-    print(ops.gitlab.pipelines.trace(failed["id"], tail=50)["trace"])
+    print(operationsdo.gitlab.pipelines.trace(failed["id"], tail=50)["trace"])
 
-ops.gitlab.branches.create("fix/x")
-mr = ops.gitlab.merge_requests.create("fix/x", "Fix x", draft=True)
-ops.gitlab.merge_requests.close(mr["iid"])
+operationsdo.gitlab.branches.create("fix/x")
+mr = operationsdo.gitlab.merge_requests.create("fix/x", "Fix x", draft=True)
+operationsdo.gitlab.merge_requests.close(mr["iid"])
 ```
 
 | namespace | methods | key needs |
@@ -170,9 +170,9 @@ ops.gitlab.merge_requests.close(mr["iid"])
 A Pages custom domain is useless until verified — while it is not, a members-only site's sign-in
 fails on it (401 after signing in). Create the CNAME and the TXT
 (`_gitlab-pages-verification-code.<domain>` = `gitlab-pages-verification-code=<code>`), then
-`ops.gitlab.pages.verify_domain(domain)`.
+`operationsdo.gitlab.pages.verify_domain(domain)`.
 
-### `ops.api_keys` — scopes of an existing key (owner only)
+### `operationsdo.api_keys` — scopes of an existing key (owner only)
 
 ```python
 owner = OperationsdoApiClient.cloud(session_token)                   # the dashboard session, not a key
