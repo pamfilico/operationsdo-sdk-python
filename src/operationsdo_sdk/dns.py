@@ -118,3 +118,32 @@ class Dns:
             return record
         return self.update(record["id"], data=data, ttl=ttl, domain=record.get("zone"),
                            client=client)
+
+    # ------------------------------------------------- account-wide (account keys only)
+    #
+    # The legacy `/sdk/dns/*` routes: every zone on the account, for a key carrying the
+    # account-wide `dns` / `dns:read` / `dns:write` scope. A client-scoped key gets 403 here —
+    # use the methods above, which take that client's grants.
+
+    def account_zones(self) -> list[dict]:
+        return self._t.get("/sdk/dns/domains") or []
+
+    def add_zone(self, domain: str) -> dict:
+        """Create a zone on the account (needs `dns:write`)."""
+        return self._t.post("/sdk/dns/domains", {"domain": domain})
+
+    def account_records(self, domain: str) -> list[dict]:
+        return self._t.get("/sdk/dns/records", params={"domain": domain}) or []
+
+    def account_create(self, domain: str, type: str, name: str, data: str, *, ttl: int = 300,
+                       priority: int | None = None, group: str | None = None) -> dict:
+        body: dict = {"domain": domain, "type": type, "name": name, "data": data, "ttl": ttl}
+        if priority is not None:
+            body["priority"] = priority
+        if group:
+            body["group"] = group
+        return self._t.post("/sdk/dns/records", body)
+
+    def account_delete(self, domain: str, record_id: int) -> dict:
+        return self._t.delete("/sdk/dns/records",
+                              json_body={"domain": domain, "record_id": record_id})

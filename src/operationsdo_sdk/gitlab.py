@@ -459,6 +459,61 @@ class GitlabHealth(_ClientScoped):
         return self._t.get(f"{self._base(client)}/health")
 
 
+class GitlabPages(_ClientScoped):
+    """`gitlab.pages` — the bound project's GitLab Pages site and its custom domains.
+
+    Through operations.do's GitLab proxy (`/gitlab/clients/<c>/api/v4/projects/_/…`), so GitLab's
+    own JSON comes back as is and no GitLab token is involved. A missing site or domain raises
+    `OperationsNotFound`.
+
+    A custom domain serves nothing useful until it is VERIFIED: GitLab re-checks unverified domains
+    only on its own slow schedule, and while a domain is unverified a members-only site's sign-in
+    redirect carries an empty `root_namespace_id`, so even the owner gets a 401 after signing in.
+    Create the DNS records `add_domain` returns, then call `verify_domain`.
+    """
+
+    def _project(self, client: str | None, path: str = "") -> str:
+        return f"{self._base(client)}/api/v4/projects/_{('/' + path) if path else ''}"
+
+    def api(self, method: str, path: str = "", *, body: dict | None = None,
+            params: dict | None = None, client: str | None = None):
+        """Any proxied call under the bound project (`jobs`, `jobs/<id>/artifacts/<file>` …)."""
+        return self._t.request(method.upper(), self._project(client, path),
+                               json_body=body, params=params)
+
+    def project(self, *, client: str | None = None) -> dict:
+        return self._t.get(self._project(client)) or {}
+
+    def set_access(self, level: str, *, client: str | None = None) -> dict:
+        """`pages_access_level`: `private` (project members), `public`, `enabled` or `disabled`."""
+        return self._t.put(self._project(client), {"pages_access_level": level}) or {}
+
+    def site(self, *, client: str | None = None) -> dict:
+        """The published site: `url`, `deployments`, `is_unique_domain_enabled`, `force_https`."""
+        return self._t.get(self._project(client, "pages")) or {}
+
+    def unpublish(self, *, client: str | None = None) -> None:
+        self._t.delete(self._project(client, "pages"))
+
+    def domains(self, *, client: str | None = None) -> list[dict]:
+        return self._t.get(self._project(client, "pages/domains")) or []
+
+    def domain(self, domain: str, *, client: str | None = None) -> dict:
+        """One domain: `verified`, `verification_code`, `enabled_until`, `certificate`."""
+        return self._t.get(self._project(client, f"pages/domains/{_seg(domain)}")) or {}
+
+    def add_domain(self, domain: str, *, auto_ssl: bool = True, client: str | None = None) -> dict:
+        return self._t.post(self._project(client, "pages/domains"),
+                            {"domain": domain, "auto_ssl_enabled": auto_ssl}) or {}
+
+    def verify_domain(self, domain: str, *, client: str | None = None) -> dict:
+        """Ask GitLab to check the verification TXT record now; returns the domain."""
+        return self._t.put(self._project(client, f"pages/domains/{_seg(domain)}/verify")) or {}
+
+    def remove_domain(self, domain: str, *, client: str | None = None) -> None:
+        self._t.delete(self._project(client, f"pages/domains/{_seg(domain)}"))
+
+
 class Gitlab:
     """`ops.gitlab` — the namespace object."""
 
@@ -476,3 +531,4 @@ class Gitlab:
         self.runner_jobs = GitlabRunnerJobs(transport)
         self.pipeline_history = GitlabPipelineHistory(transport)
         self.webhook = GitlabWebhook(transport, default_client)
+        self.pages = GitlabPages(transport, default_client)

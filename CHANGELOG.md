@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 — 2026-11-28
+
+### Added
+- `gitlab.pages` — the bound project's Pages site and custom domains through operations.do's GitLab
+  proxy: `site`, `unpublish`, `project`, `set_access`, `domains`, `domain`, `add_domain`,
+  `verify_domain`, `remove_domain`, and `api` for any other call under the project.
+- `api_keys` — `list`, `create`, `update_scopes`, `revoke` (owner session) and
+  `update_scopes_local` (the local stack's internal route).
+- `dns.account_zones`, `add_zone`, `account_records`, `account_create`, `account_delete` — the
+  account-wide routes, for keys with the `dns` scopes.
+
+### Changed
+- The transport accepts what the GitLab proxy passes through: an empty 2xx body is `None`, a bare
+  JSON list is returned as the list.
+
 ## 0.5.6 — 2026-11-28
 
 ### Fixed

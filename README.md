@@ -39,14 +39,14 @@ caller stay exactly as they are — which is the other half of the point.
 ## Install
 
 ```bash
-pip install "operationsdo-sdk-python @ git+https://gitlab.com/operationsdo/operationsdo-sdk-python.git@v0.5.0"
+pip install "operationsdo-sdk-python @ git+https://github.com/pamfilico/operationsdo-sdk-python.git@v0.6.0"
 ```
 
 Poetry:
 
 ```toml
 [tool.poetry.dependencies]
-operationsdo-sdk-python = { git = "https://gitlab.com/operationsdo/operationsdo-sdk-python.git", tag = "v0.5.0" }
+operationsdo-sdk-python = { git = "https://github.com/pamfilico/operationsdo-sdk-python.git", tag = "v0.6.0" }
 ```
 
 Import it as `operationsdo_sdk`.
@@ -152,6 +152,25 @@ ops.gitlab.merge_requests.close(mr["iid"])
 | `merge_requests` | `list` `get` `create` `update` `close` `reopen` `merge` | `client:<slug>:read`/`:write` |
 | `branches` | `list` `create` `delete` | `client:<slug>:read`/`:write` |
 | `deploy_tokens` | `mint(purpose, scopes, days=)` `list` `revoke` | `client:<slug>:write` — for a machine that must clone or pull |
+| `pages` | `site` `unpublish` `project` `set_access` `domains` `domain` `add_domain` `verify_domain` `remove_domain` `api` | `client:<slug>:read`/`:write` — GitLab's own JSON, through the proxy |
+
+A Pages custom domain is useless until verified — while it is not, a members-only site's sign-in
+fails on it (401 after signing in). Create the CNAME and the TXT
+(`_gitlab-pages-verification-code.<domain>` = `gitlab-pages-verification-code=<code>`), then
+`ops.gitlab.pages.verify_domain(domain)`.
+
+### `ops.api_keys` — scopes of an existing key (owner only)
+
+```python
+owner = OperationsdoApiClient.cloud(session_token)                   # the dashboard session, not a key
+owner.api_keys.update_scopes("ci:example", add=["client:example:dns:www.example.com:write"])
+
+local = OperationsdoApiClient.local("local-operator", auth_header="X-Ops-Internal-Secret")
+local.api_keys.update_scopes_local("owner@example.com", "ops_1a2b3c4d", remove=["…"])
+```
+
+An API key can never change scopes (it must not widen itself). `key` is the name, the prefix or the
+id. `list`, `create` and `revoke` take the session too.
 
 Every client-addressed method takes `client=` (id or slug) and defaults to `client_id`.
 

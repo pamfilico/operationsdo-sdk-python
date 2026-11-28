@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 
-from operationsdo_sdk.account import Droplets, Env, Status
+from operationsdo_sdk.account import ApiKeys, Droplets, Env, Status
 from operationsdo_sdk.dns import Dns
 from operationsdo_sdk.do import Spaces
 from operationsdo_sdk.errors import OperationsError
@@ -81,9 +81,13 @@ class OperationsdoApiClient:
         self.droplets = Droplets(self._transport)
         self.status = Status(self._transport)
         self.env = Env(self._transport)
+        #: operations.do API keys: list/create/update_scopes/revoke (owner session), and
+        #: update_scopes_local (the local stack's internal route).
+        self.api_keys = ApiKeys(self._transport)
         self.sdk = Group(machines=self.machines, machine_keys=self.keys,
                          snapshots=self.snapshots, dns=self.dns,
-                         droplets=self.droplets, status=self.status, env=self.env)
+                         droplets=self.droplets, status=self.status, env=self.env,
+                         api_keys=self.api_keys)
         #: The backend's `do` domain: DigitalOcean through operations.do.
         self.do = Group(spaces=Spaces(self._transport, client_id))
 

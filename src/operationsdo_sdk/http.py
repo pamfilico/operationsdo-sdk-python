@@ -106,6 +106,11 @@ class Transport:
 
     @staticmethod
     def _handle(response: requests.Response) -> Any:
+        # The GitLab proxy (`/gitlab/clients/<c>/api/v4/...`) passes GitLab's own answer through:
+        # an empty 204 for a DELETE, a bare JSON list for a listing. Neither is an error.
+        content = getattr(response, "content", None)
+        if content is not None and not content and response.status_code < 400:
+            return None
         try:
             body = response.json()
         except ValueError:
@@ -113,6 +118,8 @@ class Transport:
                 f"non-JSON response ({response.status_code}): {response.text[:200]}",
                 status_code=response.status_code,
             ) from None
+        if not isinstance(body, dict):
+            body = {"data": body}
 
         message = body.get("ui_message") or body.get("message") or ""
         status = response.status_code
