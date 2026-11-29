@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — 2026-11-29
+
+### Added
+- `do.spaces.ensure_cdn(bucket, domain, region=, ttl=, dry_run=)` — `POST /do/spaces/cdn`:
+  operations.do puts a bucket behind DigitalOcean's CDN on a custom domain, idempotently — a Let's
+  Encrypt certificate (reused when one covers the name; the zone must be DNS-hosted by
+  DigitalOcean), the CDN endpoint for the bucket's origin, and the CNAME. `status` is `ready`,
+  `dry_run` or `pending_certificate` (call again). 150 s default timeout: the server waits up to
+  ~100 s for the certificate.
+- `do.spaces.cdn_endpoints()` — `GET /do/spaces/cdn`: the account's CDN endpoints with each
+  certificate's state (a client-scoped key sees its own buckets' only).
+
 ## 0.7.0 — 2026-11-29
 
 ### Added

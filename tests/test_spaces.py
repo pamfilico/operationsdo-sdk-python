@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from operationsdo_sdk import OperationsAuthError
+from operationsdo_sdk import OperationsAuthError, OperationsError
 from operationsdo_sdk.do import Spaces
 from operationsdo_sdk.http import Transport
 
@@ -73,3 +73,39 @@ def test_buckets_stays_per_client():
     spaces, s = make([FakeResponse(200, {"data": {"buckets": []}})])
     spaces.buckets()
     assert s.calls[0]["url"] == f"{BASE}/do/spaces/clients/example-app/buckets"
+
+
+CDN = {"status": "ready", "cdn_url": "https://media.example.com",
+       "certificate": {"id": "c1", "state": "verified"}, "endpoint": {"id": "e1"},
+       "dns_record": {"id": 7, "type": "CNAME"}}
+
+
+def test_ensure_cdn_posts_to_the_account_level_route():
+    spaces, s = make([FakeResponse(200, {"data": CDN})])
+    assert spaces.ensure_cdn("example-app-assets", "media.example.com") == CDN
+    call = s.calls[0]
+    assert call["method"] == "POST" and call["url"] == f"{BASE}/do/spaces/cdn"
+    assert call["json"] == {"bucket": "example-app-assets", "domain": "media.example.com",
+                            "region": "fra1", "ttl": 3600, "dry_run": False}
+    # the server may wait ~100 s for the certificate: the default 60 s would cut it off
+    assert call["timeout"] == 150
+
+
+def test_ensure_cdn_pending_certificate_is_data_not_an_error():
+    pending = {**CDN, "status": "pending_certificate", "endpoint": None}
+    spaces, _ = make([FakeResponse(202, {"data": pending})])
+    assert spaces.ensure_cdn("b-assets", "media.example.com", ttl=600,
+                             dry_run=True)["status"] == "pending_certificate"
+
+
+def test_ensure_cdn_conflict_raises_with_the_reason():
+    spaces, _ = make([FakeResponse(409, {"error": True, "ui_message": "already has A record(s)",
+                                         "data": {"status": "conflict"}})])
+    with pytest.raises(OperationsError, match="already has A record"):
+        spaces.ensure_cdn("b-assets", "media.example.com")
+
+
+def test_cdn_endpoints_lists_the_account_route():
+    spaces, s = make([FakeResponse(200, {"data": {"endpoints": []}})])
+    assert spaces.cdn_endpoints() == {"endpoints": []}
+    assert s.calls[0]["method"] == "GET" and s.calls[0]["url"] == f"{BASE}/do/spaces/cdn"
