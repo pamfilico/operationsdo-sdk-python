@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-11-29
+
+### Added
+- `do.spaces.copy(source_bucket, destination_bucket, source_prefix=, destination_prefix=, region=,
+  acl=, overwrite=, dry_run=, keys=)` — `POST /do/spaces/copy`: operations.do copies every object
+  under a prefix (or only the listed `keys`) to another bucket/prefix with S3 CopyObject, server
+  side, inside one region. Account-level (not per-client); a 15-minute default timeout because the
+  whole copy is one request.
+
 ## 0.6.2 — 2026-11-28
 
 ### Changed
