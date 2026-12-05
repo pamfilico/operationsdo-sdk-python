@@ -13,7 +13,7 @@ import re
 
 from operationsdo_sdk.account import ApiKeys, Droplets, Env, Status
 from operationsdo_sdk.dns import Dns
-from operationsdo_sdk.do import Spaces
+from operationsdo_sdk.do import Apps, Spaces
 from operationsdo_sdk.errors import OperationsError
 from operationsdo_sdk.gitlab import Gitlab
 from operationsdo_sdk.http import Transport
@@ -89,7 +89,7 @@ class OperationsdoApiClient:
                          droplets=self.droplets, status=self.status, env=self.env,
                          api_keys=self.api_keys)
         #: The backend's `do` domain: DigitalOcean through operations.do.
-        self.do = Group(spaces=Spaces(self._transport, client_id))
+        self.do = Group(spaces=Spaces(self._transport, client_id), apps=Apps(self._transport, client_id))
 
     # -- constructors ---------------------------------------------------------------------------
 

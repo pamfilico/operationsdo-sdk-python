@@ -67,3 +67,38 @@ class Spaces(Namespace):
         body = {"bucket": bucket, "domain": domain, "region": region, "ttl": ttl,
                 "dry_run": dry_run}
         return self._t.post("/do/spaces/cdn", body, timeout=timeout)
+
+
+class Apps(Namespace):
+    """`operationsdo.do.apps` — the account's App Platform apps, read through operations.do (no doctl).
+
+    Reads need a key with ``apps`` / ``apps:read`` (or a session); writes ``apps`` / ``apps:write``: the list is the whole DigitalOcean
+    account, so a key scoped to one client is refused. Reads come from operations.do's cache of the
+    account; ``refresh()`` re-syncs it in the background.
+    """
+
+    def list(self) -> dict:
+        """``{"apps": [...], "projects": [...]}``. ``GET /do/apps``."""
+        return self._t.get("/do/apps")
+
+    def get(self, app_id: str) -> dict:
+        """One app with its components, databases, droplets and spaces. ``GET /do/apps/<id>``."""
+        return self._t.get(f"/do/apps/{seg(app_id)}")
+
+    def spec(self, app_id: str) -> dict:
+        """The app spec as last synced. ``GET /do/apps/<id>/spec``."""
+        return self._t.get(f"/do/apps/{seg(app_id)}/spec")
+
+    def refresh(self) -> dict | None:
+        """Re-sync the account's DigitalOcean resources (202, runs in the background). ``POST /do/refresh``."""
+        return self._t.post("/do/refresh")
+
+    # ---- write (a key with ``apps`` / ``apps:write``) --------------------------------------
+
+    def update_spec(self, app_id: str, spec: dict) -> dict:
+        """Replace the app's spec (e.g. without a domain, to release it). ``PUT /do/apps/<id>/spec``."""
+        return self._t.put(f"/do/apps/{seg(app_id)}/spec", {"spec": spec})
+
+    def delete(self, app_id: str) -> dict | None:
+        """Delete the app on DigitalOcean. IRREVERSIBLE. ``DELETE /do/apps/<id>``."""
+        return self._t.delete(f"/do/apps/{seg(app_id)}")

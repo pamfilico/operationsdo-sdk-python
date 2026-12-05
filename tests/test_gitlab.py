@@ -125,3 +125,12 @@ def test_deploy_token_mint_list_revoke():
     ops.gitlab.deploy_tokens.list()
     ops.gitlab.deploy_tokens.revoke(7)
     assert s.calls[2]["method"] == "DELETE" and s.calls[2]["url"].endswith("/deploy-tokens/7")
+
+
+def test_runners_attach_posts_the_machine_and_group():
+    ops, s = gl([ok({"attached": True, "name": "box-groupb"}, 201)])
+    out = ops.gitlab.runners.attach("m-1", group="groupb", client="shop")
+    assert out["attached"] is True
+    assert s.calls[0]["method"] == "POST"
+    assert s.calls[0]["url"].endswith("/gitlab/clients/shop/runners/attach")
+    assert s.calls[0]["json"] == {"machine_id": "m-1", "scope": "group", "group": "groupb"}

@@ -335,6 +335,19 @@ class GitlabRunners(_ClientScoped):
         """Register a runner (`runner_type`, `description`, `tag_list`, `run_untagged`, `locked`…)."""
         return self._t.post(f"{self._base(client)}/runners", body)
 
+    def attach(self, machine_id: str, *, scope: str = "group", group: str | None = None,
+               name: str | None = None, client: str | None = None) -> dict:
+        """Register an EXISTING runner machine for this client's project or one of its groups.
+
+        `group` defaults to the project's top-level group; `name` to `<machine>-<group>`.
+        Idempotent; the runner token goes to the box and is never returned."""
+        body = {"machine_id": machine_id, "scope": scope}
+        if group:
+            body["group"] = group
+        if name:
+            body["name"] = name
+        return self._t.post(f"{self._base(client)}/runners/attach", body)
+
     def set_routing(self, mode: str, *, client: str | None = None) -> dict:
         """`local` (own runners only) or `cloud` (GitLab's shared runners)."""
         return self._t.put(f"{self._base(client)}/runners/routing", {"mode": mode})

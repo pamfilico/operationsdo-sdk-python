@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0 — 2026-12-05
+
+### Added
+- `do.apps` — App Platform through operations.do (no doctl): `list()`, `get(app_id)`, `spec(app_id)`,
+  `refresh()` (a key with `apps` / `apps:read`), and `update_spec(app_id, spec)` / `delete(app_id)`
+  (`apps` / `apps:write`) — releasing a domain and deleting an app when a site moves to a droplet.
+
+## 0.9.0 — 2026-12-05
+
+### Added
+- `gitlab.runners.attach(machine_id, scope="group", group=None, name=None, client=)` —
+  `POST /gitlab/clients/<client>/runners/attach`: register an EXISTING runner machine for another
+  project or GitLab group (one box serving several groups). Idempotent; the
+  runner token goes from GitLab to the box and is never returned.
+
 ## 0.8.0 — 2026-11-29
 
 ### Added
