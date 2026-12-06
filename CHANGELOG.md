@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — 2026-12-06
+
+### Added
+- `do.backups` — scheduled database backups through operations.do: `providers()`, `destinations()`,
+  `add_destination(body)`, `test_destination(id)`, `delete_destination(id)`, `jobs()`, `create_job(body)`,
+  `update_job(id, body)`, `delete_job(id)`, `run(id)`, `history(job_id=, status=, limit=)`. A key with
+  `backups` / `backups:read` reads, `backups` / `backups:write` writes; a key for one client is refused.
+
 ## 0.10.0 — 2026-12-05
 
 ### Added

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "operationsdo-sdk-python"
-version = "0.10.0"
+version = "0.11.0"
 description = "Python SDK for operations.do — machines, DNS and GitLab through one scoped key, with no cloud credential in your app"
 readme = "README.md"
 license = {text = "MIT"}
