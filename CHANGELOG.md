@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — 2026-12-07
+
+### Added
+- `clients.health` — live health of a client's machines and apps, checked by operations.do: `check()`, `latest()`,
+  `incidents(open=, before=, limit=)`, `watch(**settings)` (automatic checks and the two email switches) and
+  `restart(machine=, confirm=)` (the machine's owner only). The client defaults to `OPERATIONS_CLIENT_ID`.
+
 ## 0.11.0 — 2026-12-06
 
 ### Added

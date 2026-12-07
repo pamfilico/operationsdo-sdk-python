@@ -172,6 +172,25 @@ fails on it (401 after signing in). Create the CNAME and the TXT
 (`_gitlab-pages-verification-code.<domain>` = `gitlab-pages-verification-code=<code>`), then
 `operationsdo.gitlab.pages.verify_domain(domain)`.
 
+### `operationsdo.clients.health` — is it up
+
+```python
+result = operationsdo.clients.health.check("mysuite")      # every machine, and the apps on each
+for machine in result["machines"]:
+    for app in machine["apps"]:
+        print(machine["name"], app["name"], app["level"])  # up | attention | down | unknown
+
+operationsdo.clients.health.check("shop")["level"]         # one app; no name needed with OPERATIONS_CLIENT_ID
+```
+
+| method | notes |
+|---|---|
+| `check(client)` | checks now, takes seconds |
+| `latest(client)` | the last saved result |
+| `incidents(client, open=True)` | problems, newest first |
+| `watch(client, every_minutes=5, notify_email=False, …)` | automatic checks; with no settings it only reads them |
+| `restart(client, machine=, confirm=)` | **every app on the machine goes offline**; `confirm` is the machine's name |
+
 ### `operationsdo.api_keys` — scopes of an existing key (owner only)
 
 ```python
