@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 — 2026-12-08
+
+### Added
+- `gitlab.runner_machines.inspect(id)` (what fills a runner machine's disk), `clean(id)` (free it), and
+  `pause(id)` / `resume(id)` for the whole machine, in every group it serves.
+
 ## 0.12.0 — 2026-12-07
 
 ### Added

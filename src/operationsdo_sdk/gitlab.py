@@ -383,6 +383,21 @@ class GitlabRunnerMachines(_ClientScoped):
         """Rewrite the machine's config.toml from its stored settings, now."""
         return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/configure")
 
+    def inspect(self, machine_id: str, *, client: str | None = None) -> dict:
+        """What fills its disk, what runs on it, which registrations are paused. Changes nothing."""
+        return self._t.get(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/inspect") or {}
+
+    def clean(self, machine_id: str, *, client: str | None = None) -> dict:
+        """Free its disk: paused, its job ends, unused images and cache go, resumed. Returns at once."""
+        return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/prune")
+
+    def pause(self, machine_id: str, *, client: str | None = None) -> dict:
+        """No NEW jobs, from any group it serves. Its running job goes on; the droplet stays up."""
+        return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/pause")
+
+    def resume(self, machine_id: str, *, client: str | None = None) -> dict:
+        return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/resume")
+
     def resize(self, machine_id: str, size: str, *, client: str | None = None) -> dict:
         return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/resize",
                             {"size": size})
