@@ -45,3 +45,12 @@ def test_restart_finds_the_machine_by_name_and_sends_the_confirmation():
     with pytest.raises(OperationsError):
         health.restart(machine="box-9", confirm="box-9")
     assert len(s.calls) == 1
+
+
+def test_cleanup_sets_the_schedule_and_clean_does_it_now():
+    health, s = make({"cleanup": {"enabled": True}}, {"cleanup": {}})
+    health.cleanup(machine="198.51.100.10", enabled=True, every_hours=24)
+    health.clean(machine="198.51.100.10")
+    url = f"{BASE}/shop/live-health/machines/198.51.100.10/cleanup"
+    assert [(c["method"], c["url"]) for c in s.calls] == [("PUT", url), ("POST", url)]
+    assert s.calls[0]["json"] == {"enabled": True, "every_hours": 24}

@@ -46,6 +46,22 @@ class Health(Namespace):
         (``client:<slug>:write`` and ``droplets``). Returns at once: read ``latest()`` until the machine's
         ``restart["state"]`` is ``done`` or ``failed``. ``POST …/live-health/machines/<ip>/restart``.
         """
+        return self._t.post(f"{self._machine(client, machine)}/restart", {"confirm": confirm}, timeout=120)
+
+    def cleanup(self, client: str | None = None, *, machine: str, **settings) -> dict:
+        """Remove a machine's old image versions on a schedule: ``enabled``, ``every_hours`` (6, 12, 24, 168).
+
+        Keeps every image a container uses and the version before it; nothing stops. Off until switched on, by the
+        machine's owner client. The state and last result are the machine's ``cleanup`` in ``latest()``.
+        ``PUT …/live-health/machines/<ip>/cleanup``.
+        """
+        return self._t.put(f"{self._machine(client, machine)}/cleanup", settings)
+
+    def clean(self, client: str | None = None, *, machine: str) -> dict:
+        """The same, now. Returns at once: read ``latest()`` until ``cleanup["last"]["state"]`` is not ``running``."""
+        return self._t.post(f"{self._machine(client, machine)}/cleanup")
+
+    def _machine(self, client: str | None, machine: str) -> str:
         ref = self._client(client)
         ip = machine
         if not machine.replace(".", "").isdigit():
@@ -54,4 +70,4 @@ class Health(Namespace):
             ip = next((m["ip"] for m in found if m["name"] == machine), None)
             if ip is None:
                 raise OperationsError(f"this client has no machine {machine!r}")
-        return self._t.post(f"/clients/{ref}/live-health/machines/{seg(ip)}/restart", {"confirm": confirm}, timeout=120)
+        return f"/clients/{ref}/live-health/machines/{seg(ip)}"

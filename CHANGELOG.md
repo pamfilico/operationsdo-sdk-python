@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 — 2026-12-08
+
+### Added
+- `clients.health.cleanup(machine=, enabled=, every_hours=)` removes a machine's old image versions on a schedule, and
+  `clients.health.clean(machine=)` does it now. The machine's owner only.
+
 ## 0.13.0 — 2026-12-08
 
 ### Added
