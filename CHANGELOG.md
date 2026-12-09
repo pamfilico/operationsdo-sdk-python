@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 — 2026-12-09
+
+### Added
+- `gitlab.pipelines.timeline(id)` — each job's queued / started / finished times, `queued_duration` and runner.
+- `gitlab.runners.jobs(runner_id, since=, until=, status=, limit=)` — a runner's jobs across every project it serves,
+  every one that ran in the window; another project's job carries only path, name, stage, status and times.
+- `gitlab.runners.activity(since=, until=, pipeline=)` — per runner its jobs, the gaps where it ran nothing and
+  the project's jobs that waited in each gap, with idle-while-waiting seconds per runner.
+- `gitlab.runner_machines.rename(id, name, droplet=False)` — rename a runner machine (and, asked, its droplet).
+
 ## 0.14.0 — 2026-12-08
 
 ### Added

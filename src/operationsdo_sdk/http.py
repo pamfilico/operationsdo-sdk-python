@@ -154,5 +154,8 @@ class Transport:
     def put(self, path: str, json_body: dict | None = None, **kw):
         return self.request("PUT", path, json_body=json_body or {}, **kw)
 
+    def patch(self, path: str, json_body: dict | None = None, **kw):
+        return self.request("PATCH", path, json_body=json_body or {}, **kw)
+
     def delete(self, path: str, **kw):
         return self.request("DELETE", path, **kw)

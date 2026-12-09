@@ -190,6 +190,11 @@ class GitlabPipelines(_ClientScoped):
     def jobs(self, pipeline_id: int, *, client: str | None = None) -> list[dict]:
         return self._t.get(f"{self._base(client)}/pipelines/{int(pipeline_id)}/jobs") or []
 
+    def timeline(self, pipeline_id: int, *, client: str | None = None) -> dict:
+        """`{pipeline, jobs}` — each job's queued/started/finished times, `queued_duration` and
+        runner (`{id, description}` or None), sorted by start with the never-started last."""
+        return self._t.get(f"{self._base(client)}/pipelines/{int(pipeline_id)}/timeline") or {}
+
     def trigger(self, *, client: str | None = None, ref: str | None = None,
                 variables: dict[str, str] | None = None) -> dict:
         """`ref` defaults to the binding's default ref, then the project's default branch."""
@@ -352,6 +357,40 @@ class GitlabRunners(_ClientScoped):
         """`local` (own runners only) or `cloud` (GitLab's shared runners)."""
         return self._t.put(f"{self._base(client)}/runners/routing", {"mode": mode})
 
+    def jobs(self, runner_id: int, *, since: str | None = None, until: str | None = None,
+             status: str | None = None, limit: int | None = None,
+             client: str | None = None) -> list[dict]:
+        """A runner's jobs, newest first, across every project it serves. `since`/`until` (`2h`,
+        `1d` or ISO) return every job that ran in that window. Each job carries `project`,
+        `runner`, its times, `duration` and `queued_duration`; another project's job carries only
+        path, id, name, stage, status and times (`own` is False)."""
+        params: dict = {}
+        if since:
+            params["since"] = since
+        if until:
+            params["until"] = until
+        if status:
+            params["status"] = status
+        if limit:
+            params["limit"] = int(limit)
+        return self._t.get(f"{self._base(client)}/runners/{int(runner_id)}/jobs",
+                           params=params or None) or []
+
+    def activity(self, *, since: str | None = None, until: str | None = None,
+                 pipeline: int | None = None, client: str | None = None) -> dict:
+        """Every runner the project can use with its jobs in the window, the gaps where it ran
+        nothing, and this project's jobs that waited in each gap (`idle_gaps[].waiting`); plus
+        `summary` (idle-while-waiting seconds per runner). `pipeline` narrows the waiting jobs to
+        one pipeline and, without `since`, makes the window that pipeline's life."""
+        params: dict = {}
+        if since:
+            params["since"] = since
+        if until:
+            params["until"] = until
+        if pipeline:
+            params["pipeline"] = int(pipeline)
+        return self._t.get(f"{self._base(client)}/runners/activity", params=params or None) or {}
+
     def pause(self, runner_id: int, *, client: str | None = None) -> dict:
         return self._t.post(f"{self._base(client)}/runners/{int(runner_id)}/pause")
 
@@ -397,6 +436,16 @@ class GitlabRunnerMachines(_ClientScoped):
 
     def resume(self, machine_id: str, *, client: str | None = None) -> dict:
         return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/resume")
+
+    def rename(self, machine_id: str, name: str, *, droplet: bool = False,
+               client: str | None = None) -> dict:
+        """A new name for the machine (lowercase letters, digits, '-'; at most 40; unique on the
+        account). `droplet=True` also renames its DigitalOcean droplet. GitLab registration
+        descriptions are left alone. Needs write on the client that owns the machine."""
+        body: dict = {"name": name}
+        if droplet:
+            body["droplet"] = True
+        return self._t.patch(f"{self._base(client)}/runner-machines/{_seg(machine_id)}", body)
 
     def resize(self, machine_id: str, size: str, *, client: str | None = None) -> dict:
         return self._t.post(f"{self._base(client)}/runner-machines/{_seg(machine_id)}/resize",

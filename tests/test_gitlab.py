@@ -134,3 +134,39 @@ def test_runners_attach_posts_the_machine_and_group():
     assert s.calls[0]["method"] == "POST"
     assert s.calls[0]["url"].endswith("/gitlab/clients/shop/runners/attach")
     assert s.calls[0]["json"] == {"machine_id": "m-1", "scope": "group", "group": "groupb"}
+
+
+def test_pipeline_timeline_gets_the_timeline_route():
+    ops, s = gl([ok({"pipeline": {"id": 9}, "jobs": [{"id": 1, "runner": None}]})])
+    out = ops.gitlab.pipelines.timeline(9, client="shop")
+    assert out["jobs"][0]["id"] == 1
+    assert s.calls[0]["method"] == "GET"
+    assert s.calls[0]["url"].endswith("/gitlab/clients/shop/pipelines/9/timeline")
+
+
+def test_runner_jobs_sends_the_window_and_only_what_was_given():
+    ops, s = gl([ok([{"id": 1, "own": False}]), ok([])])
+    assert ops.gitlab.runners.jobs(501, since="2h", until="2026-12-09T12:00:00Z", status="success")[0]["id"] == 1
+    assert s.calls[0]["url"].endswith("/gitlab/clients/example-app/runners/501/jobs")
+    assert s.calls[0]["params"] == {"since": "2h", "until": "2026-12-09T12:00:00Z", "status": "success"}
+    ops.gitlab.runners.jobs(501, limit=10)
+    assert s.calls[1]["params"] == {"limit": 10}
+
+
+def test_runner_activity_sends_since_until_and_pipeline():
+    ops, s = gl([ok({"runners": [], "summary": {"runners": []}}), ok({"runners": []})])
+    assert ops.gitlab.runners.activity(since="2h", pipeline="42", client="shop")["runners"] == []
+    assert s.calls[0]["url"].endswith("/gitlab/clients/shop/runners/activity")
+    assert s.calls[0]["params"] == {"since": "2h", "pipeline": 42}
+    ops.gitlab.runners.activity()
+    assert not s.calls[1]["params"]
+
+
+def test_runner_machine_rename_patches_the_name_and_droplet_only_when_asked():
+    ops, s = gl([ok({"name": "box3"}), ok({"name": "box3"})])
+    assert ops.gitlab.runner_machines.rename("m-1", "box3", client="shop")["name"] == "box3"
+    assert s.calls[0]["method"] == "PATCH"
+    assert s.calls[0]["url"].endswith("/gitlab/clients/shop/runner-machines/m-1")
+    assert s.calls[0]["json"] == {"name": "box3"}
+    ops.gitlab.runner_machines.rename("m-1", "box3", droplet=True)
+    assert s.calls[1]["json"] == {"name": "box3", "droplet": True}
