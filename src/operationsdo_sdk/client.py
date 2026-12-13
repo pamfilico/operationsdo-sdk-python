@@ -14,7 +14,7 @@ import re
 from operationsdo_sdk.account import ApiKeys, Droplets, Env, Status
 from operationsdo_sdk.clients import Health
 from operationsdo_sdk.dns import Dns
-from operationsdo_sdk.do import Apps, Backups, Spaces
+from operationsdo_sdk.do import Apps, Backups, Databases, Spaces
 from operationsdo_sdk.errors import OperationsError
 from operationsdo_sdk.gitlab import Gitlab
 from operationsdo_sdk.http import Transport
@@ -91,7 +91,8 @@ class OperationsdoApiClient:
                          api_keys=self.api_keys)
         #: The backend's `do` domain: DigitalOcean through operations.do.
         self.do = Group(spaces=Spaces(self._transport, client_id), apps=Apps(self._transport, client_id),
-                        backups=Backups(self._transport, client_id))
+                        backups=Backups(self._transport, client_id),
+                        databases=Databases(self._transport, client_id))
         #: The backend's `clients` domain: is a client up (`clients.health.check()`).
         self.clients = Group(health=Health(self._transport, client_id))
 

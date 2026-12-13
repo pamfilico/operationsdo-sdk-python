@@ -191,6 +191,23 @@ operationsdo.clients.health.check("shop")["level"]         # one app; no name ne
 | `watch(client, every_minutes=5, notify_email=False, …)` | automatic checks; with no settings it only reads them |
 | `restart(client, machine=, confirm=)` | **every app on the machine goes offline**; `confirm` is the machine's name |
 
+### `operationsdo.do.databases` — managed database clusters
+
+```python
+db = operationsdo.do.databases
+cluster = next(c for c in db.list() if c["name"] == "pg-main")
+health = db.health(cluster["id"], "24h")       # status, cpu/memory/disk/load_15 now + series, connections
+db.alerts(cluster["id"])["problems"]           # open first
+db.resize(cluster["id"], size="db-s-2vcpu-4gb", num_nodes=1, confirm_name="pg-main")
+plan = db.plan_user(cluster["id"], name="app_user", db="app")          # shape 0 / A / B + the statements
+made = db.create_user(cluster["id"], "app_user", db="app", plan_shape=plan["shape"], confirm_name="pg-main")
+made["probes"]                                 # select, create_table, alter_table, alembic_version
+```
+
+Every change to the cluster takes `confirm_name=` (the cluster's name). Reads never carry a password;
+`reveal_password(id, user, confirm=user)` asks for one, and operations.do records it. Scopes:
+`databases:read`, `databases:write`, `databases:secrets`.
+
 ### `operationsdo.api_keys` — scopes of an existing key (owner only)
 
 ```python

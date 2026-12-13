@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.16.0 — 2026-12-13
+
+### Added
+- `do.databases` — managed database clusters through operations.do (no DigitalOcean token here). Every method takes
+  the cluster's DigitalOcean id:
+  - clusters: `list()`, `connection_info(id)` (no passwords), `create_db(id, name)`, `delete_db(id, name)`;
+  - reading: `health(id, range="24h")` (`1h`/`24h`/`7d`), `events(id)`, `alerts(id)`, `plans(id)`, `pools(id)`,
+    `settings(id)`, `users(id)` (never a password);
+  - operations.do's own rules and the watch: `create_rule`, `update_rule`, `delete_rule`,
+    `restore_recommended_rules`, `update_watch(**settings)`, `check_now`;
+  - changes to the cluster, each with `confirm_name=` the cluster's name: `create_do_rule`, `update_do_rule`,
+    `delete_do_rule`, `resize(size=, num_nodes=)`, `create_pool`, `delete_pool(name, confirm_name=<pool>, force=)`,
+    `update_settings(**changes)`, `create_user(name, db=, plan_shape=, via=)` (the protocol, `POST …/users/protocol`,
+    after `plan_user(name=, db=)`), `rotate_password(name, confirm=<name>, via=)`;
+  - `add_user(id, name)` (the plain create, `POST …/users`), `delete_user(id, name)`;
+  - `reveal_password(id, name, confirm=<name>, via="sdk", db=)` — one user's password, recorded by operations.do.
+  Reads need `databases:read`, changes `databases:write`, a password `databases:secrets`.
+
 ## 0.15.0 — 2026-12-09
 
 ### Added

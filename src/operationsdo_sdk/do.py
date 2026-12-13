@@ -158,3 +158,228 @@ class Backups(Namespace):
         """Past runs, newest first. ``GET /do/backups/history``."""
         params = {k: v for k, v in {"job_id": job_id, "status": status, "limit": limit}.items() if v}
         return self._t.get("/do/backups/history", params=params)
+
+
+class Databases(Namespace):
+    """`operationsdo.do.databases` — managed database clusters, through operations.do (no DigitalOcean token here).
+
+    Every method takes the cluster's DigitalOcean id (``list()`` gives it). Reads need a key with
+    ``databases:read``, changes ``databases:write``, a password ``databases:secrets`` (``*`` holds all).
+
+    Changes to the CLUSTER (DigitalOcean's alert rules, resize, pools, settings, users, password
+    rotation) take ``confirm_name``: the cluster's exact name, else operations.do answers 400 "Type the
+    cluster's name to confirm." — the shared production cluster too. Changes to operations.do's own rules
+    and the watch change nothing on the cluster and take no name.
+
+    Passwords never come back from a read: ``users()`` and ``connection_info()`` carry none. One user's
+    password is ``reveal_password()``, which operations.do records (who, cluster, user, via, when).
+    """
+
+    def _base(self, cluster_id: str) -> str:
+        return f"/do/databases/{seg(cluster_id)}"
+
+    # ---- clusters (existing routes) ----------------------------------------------------------
+
+    def list(self) -> list:
+        """The account's synced clusters: ``[{id, name, engine, version, region, num_nodes, status,
+        project_name, created_at, cost}]``. ``GET /do/databases``."""
+        return self._t.get("/do/databases")
+
+    def connection_info(self, cluster_id: str) -> dict:
+        """Host, port, engine, users (no passwords) and the databases inside the cluster.
+        ``GET /do/databases/<id>/connection-info``."""
+        return self._t.get(f"{self._base(cluster_id)}/connection-info")
+
+    def create_db(self, cluster_id: str, name: str) -> dict:
+        """Create a database inside the cluster (free; it uses connections, not money). Answers
+        ``{db}``. ``POST /do/databases/<id>/dbs``."""
+        return self._t.post(f"{self._base(cluster_id)}/dbs", {"name": name})
+
+    def delete_db(self, cluster_id: str, name: str) -> dict | None:
+        """IRREVERSIBLE. ``defaultdb`` is refused. ``DELETE /do/databases/<id>/dbs/<name>``."""
+        return self._t.delete(f"{self._base(cluster_id)}/dbs/{seg(name)}")
+
+    # ---- reading -----------------------------------------------------------------------------
+
+    def health(self, cluster_id: str, range: str = "24h") -> dict:
+        """Status, size, maintenance, cpu / memory / disk / load_15 (``now``, ``series``, ``level``),
+        connections now vs the limit, how many problems are firing, and the watch.
+        ``range``: ``1h``, ``24h`` or ``7d``. ``GET …/health``."""
+        return self._t.get(f"{self._base(cluster_id)}/health", params={"range": range})
+
+    def events(self, cluster_id: str) -> dict:
+        """DigitalOcean's event log for the cluster, newest first: ``{events}``. ``GET …/events``."""
+        return self._t.get(f"{self._base(cluster_id)}/events")
+
+    def alerts(self, cluster_id: str) -> dict:
+        """``{watch, rules, do_rules, do_rules_error, problems, recommended_missing}``: operations.do's
+        rules, DigitalOcean's rules for this cluster, and the problems (open first). ``GET …/alerts``."""
+        return self._t.get(f"{self._base(cluster_id)}/alerts")
+
+    def plans(self, cluster_id: str) -> dict:
+        """``{current, plans, node_options}``: the sizes this cluster can move to, with prices.
+        ``GET …/plans``."""
+        return self._t.get(f"{self._base(cluster_id)}/plans")
+
+    def pools(self, cluster_id: str) -> dict:
+        """``{limit, reserved, left, pools}``; each pool's ``uri`` has a ``{PASSWORD}`` placeholder and
+        ``used_by`` lists the clients whose rc points at it. ``GET …/pools``."""
+        return self._t.get(f"{self._base(cluster_id)}/pools")
+
+    def settings(self, cluster_id: str) -> dict:
+        """Maintenance window, trusted sources, storage autoscale, the engine settings DigitalOcean
+        lets you change, version, tags, project. ``GET …/settings``."""
+        return self._t.get(f"{self._base(cluster_id)}/settings")
+
+    def users(self, cluster_id: str) -> dict:
+        """``{users: [{name, role, used_by}]}`` — never a password. ``GET …/users``."""
+        return self._t.get(f"{self._base(cluster_id)}/users")
+
+    # ---- operations.do's own rules and the watch (no confirm_name) --------------------------
+
+    def create_rule(self, cluster_id: str, *, metric: str, compare: str, value: float,
+                    window_minutes: int, enabled: bool | None = None) -> dict:
+        """One of operations.do's rules. ``metric``: cpu, memory, disk, load_15, connections;
+        ``compare``: above, below; ``window_minutes``: 10, 20, 30, 60. ``POST …/alerts/rules``."""
+        body = {"metric": metric, "compare": compare, "value": value,
+                "window_minutes": window_minutes}
+        if enabled is not None:
+            body["enabled"] = enabled
+        return self._t.post(f"{self._base(cluster_id)}/alerts/rules", body)
+
+    def update_rule(self, cluster_id: str, rule_id: str, **fields) -> dict:
+        """Change any of ``metric``, ``compare``, ``value``, ``window_minutes``, ``enabled``
+        (``enabled=False`` switches it off). ``PUT …/alerts/rules/<id>``."""
+        return self._t.put(f"{self._base(cluster_id)}/alerts/rules/{seg(rule_id)}", fields)
+
+    def delete_rule(self, cluster_id: str, rule_id: str) -> dict | None:
+        return self._t.delete(f"{self._base(cluster_id)}/alerts/rules/{seg(rule_id)}")
+
+    def restore_recommended_rules(self, cluster_id: str) -> dict:
+        """Put back the recommended rules that are missing (four; three on Redis/Valkey):
+        ``{rules}``. ``POST …/alerts/rules/recommended``."""
+        return self._t.post(f"{self._base(cluster_id)}/alerts/rules/recommended")
+
+    def update_watch(self, cluster_id: str, **settings) -> dict:
+        """Any of ``enabled``, ``every_minutes`` (5, 10, 15, 30, 60), ``notify_email`` (off by
+        default), ``email_to``. ``PUT …/watch``."""
+        return self._t.put(f"{self._base(cluster_id)}/watch", settings)
+
+    def check_now(self, cluster_id: str) -> dict:
+        """Run the check now: ``{checked_at, opened, closed, firing}``. ``POST …/watch/check``."""
+        return self._t.post(f"{self._base(cluster_id)}/watch/check", timeout=120)
+
+    # ---- DigitalOcean's alert rules (change the cluster: confirm_name) -----------------------
+
+    def create_do_rule(self, cluster_id: str, *, metric: str, compare: str, value: float,
+                       window: str, emails: list[str], confirm_name: str,
+                       enabled: bool | None = None) -> dict:
+        """A DigitalOcean alert policy on this cluster (the ones that send DigitalOcean's emails).
+        ``metric``: cpu, memory, disk, load_15; ``window``: 5m, 10m, 30m, 1h.
+        ``POST …/alerts/do-rules``."""
+        body = {"metric": metric, "compare": compare, "value": value, "window": window,
+                "emails": list(emails), "confirm_name": confirm_name}
+        if enabled is not None:
+            body["enabled"] = enabled
+        return self._t.post(f"{self._base(cluster_id)}/alerts/do-rules", body)
+
+    def update_do_rule(self, cluster_id: str, uuid: str, *, metric: str, compare: str,
+                       value: float, window: str, emails: list[str], enabled: bool,
+                       confirm_name: str) -> dict:
+        """Replace a DigitalOcean rule — every field, as DigitalOcean replaces it whole.
+        ``PUT …/alerts/do-rules/<uuid>``."""
+        body = {"metric": metric, "compare": compare, "value": value, "window": window,
+                "emails": list(emails), "enabled": enabled, "confirm_name": confirm_name}
+        return self._t.put(f"{self._base(cluster_id)}/alerts/do-rules/{seg(uuid)}", body)
+
+    def delete_do_rule(self, cluster_id: str, uuid: str, *, confirm_name: str) -> dict | None:
+        """``DELETE …/alerts/do-rules/<uuid>?confirm_name=…``."""
+        return self._t.delete(f"{self._base(cluster_id)}/alerts/do-rules/{seg(uuid)}",
+                              params={"confirm_name": confirm_name})
+
+    # ---- size and pools (change the cluster: confirm_name) -----------------------------------
+
+    def resize(self, cluster_id: str, *, size: str, num_nodes: int, confirm_name: str) -> dict:
+        """Start a resize (a few seconds of write interruption): ``{status, from, to}``.
+        400 already that size, 409 already resizing. ``POST …/resize``."""
+        return self._t.post(f"{self._base(cluster_id)}/resize",
+                            {"size": size, "num_nodes": num_nodes, "confirm_name": confirm_name})
+
+    def create_pool(self, cluster_id: str, *, name: str, db: str, user: str, size: int,
+                    mode: str = "transaction", confirm_name: str) -> dict:
+        """A connection pool: ``{pool, uri_shown_once}`` — the second carries the password, once.
+        ``POST …/pools``."""
+        body = {"name": name, "db": db, "user": user, "size": size, "mode": mode,
+                "confirm_name": confirm_name}
+        return self._t.post(f"{self._base(cluster_id)}/pools", body)
+
+    def delete_pool(self, cluster_id: str, name: str, *, confirm_name: str,
+                    force: bool = False) -> dict | None:
+        """``confirm_name`` is the POOL's name. Without ``force`` a pool some client's rc points at
+        is refused with 409 (``OperationsError.payload`` carries ``used_by``).
+        ``DELETE …/pools/<name>?confirm_name=…&force=1``."""
+        params = {"confirm_name": confirm_name}
+        if force:
+            params["force"] = "1"
+        return self._t.delete(f"{self._base(cluster_id)}/pools/{seg(name)}", params=params)
+
+    # ---- settings (change the cluster: confirm_name) -----------------------------------------
+
+    def update_settings(self, cluster_id: str, *, confirm_name: str, **changes) -> dict:
+        """Any of ``maintenance`` ({day, hour}), ``trusted_sources`` ([{type, value}] — the WHOLE
+        list, it replaces), ``autoscale``, ``engine_settings``, ``tags``, ``version``.
+        Answers ``{changed: [{field, before, after}], settings}``. ``PATCH …/settings``."""
+        return self._t.patch(f"{self._base(cluster_id)}/settings",
+                             {"confirm_name": confirm_name, **changes})
+
+    # ---- users -------------------------------------------------------------------------------
+
+    def plan_user(self, cluster_id: str, *, name: str, db: str) -> dict:
+        """What creating ``name`` for ``db`` will do, run nothing: ``{shape: "0"|"A"|"B", owners,
+        owner_role, statements, note}``. Postgres only. ``POST …/users/plan``."""
+        return self._t.post(f"{self._base(cluster_id)}/users/plan", {"name": name, "db": db},
+                            timeout=120)
+
+    def create_user(self, cluster_id: str, name: str, *, db: str, plan_shape: str,
+                    confirm_name: str, via: str | None = None) -> dict:
+        """Create a user with the protocol (Postgres): create it, run the statements of the plan
+        ``plan_user`` returned, then the four probes. ``plan_shape`` is that plan's shape (409 "The
+        owners changed since the plan" when it no longer holds). Answers ``{user, shape,
+        statements_run, probes, password_shown_once}``; each probe is ``"pass"``, ``"none"`` or
+        ``"fail: <message>"``. ``POST …/users/protocol``."""
+        body = {"name": name, "db": db, "plan_shape": plan_shape, "confirm_name": confirm_name}
+        if via is not None:
+            body["via"] = via
+        return self._t.post(f"{self._base(cluster_id)}/users/protocol", body, timeout=120)
+
+    def add_user(self, cluster_id: str, name: str, *, mysql_auth_plugin: str | None = None) -> dict:
+        """The plain create, no grants (MySQL, Valkey; or a role you will grant yourself): answers
+        ``{user}``. ``POST …/users``."""
+        body = {"name": name}
+        if mysql_auth_plugin is not None:
+            body["mysql_auth_plugin"] = mysql_auth_plugin
+        return self._t.post(f"{self._base(cluster_id)}/users", body)
+
+    def delete_user(self, cluster_id: str, name: str) -> dict | None:
+        """``doadmin`` is refused. ``DELETE …/users/<name>``."""
+        return self._t.delete(f"{self._base(cluster_id)}/users/{seg(name)}")
+
+    def rotate_password(self, cluster_id: str, name: str, *, confirm: str,
+                        confirm_name: str, via: str | None = None) -> dict:
+        """New password for ``name`` (doadmin too): ``{user, password_shown_once, used_by}`` —
+        ``used_by`` are the clients whose rc must be updated. ``confirm`` is the user's name.
+        ``POST …/users/<name>/rotate``."""
+        body = {"confirm": confirm, "confirm_name": confirm_name}
+        if via is not None:
+            body["via"] = via
+        return self._t.post(f"{self._base(cluster_id)}/users/{seg(name)}/rotate", body)
+
+    def reveal_password(self, cluster_id: str, name: str, *, confirm: str, via: str = "sdk",
+                        db: str | None = None) -> dict:
+        """One user's password and URI: ``{user, password, uri}``. ``confirm`` is the user's name
+        (doadmin: ``"doadmin"``); ``via`` (``sdk``/``cli``/``ui``) is recorded. Needs
+        ``databases:secrets``. ``POST …/users/<name>/reveal``."""
+        body = {"confirm": confirm, "via": via}
+        if db is not None:
+            body["db"] = db
+        return self._t.post(f"{self._base(cluster_id)}/users/{seg(name)}/reveal", body)
